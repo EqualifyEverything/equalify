@@ -122,7 +122,7 @@ export const AuditsTable = ({ search, createdBy, tagIds, enabled = true, onListS
       {
         accessorKey: "created_at",
         sortDescFirst: false,
-        header: "Created",
+        header: "Created Date",
         cell: ({ getValue }) => {
           const created = getValue() as string;
           return shortDate(created);

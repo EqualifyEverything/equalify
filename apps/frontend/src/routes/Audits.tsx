@@ -324,7 +324,7 @@ export const Audits = () => {
                       />
                       <DataRow
                         variant="no-border"
-                        the_key="Created"
+                        the_key="Created Date"
                         the_value={prettyDate(row.created_at)}
                       />
 
