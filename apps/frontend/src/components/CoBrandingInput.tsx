@@ -166,7 +166,11 @@ export const CoBrandingInput = () => {
                     placeholder="Company logo"
                     value={logoAltText}
                     onChange={(e) => handleAltTextChange(e.target.value)}
+                    aria-describedby="cobranding-logo-alt-text-hint"
                 />
+                <span id="cobranding-logo-alt-text-hint" className={style.hint}>
+                    Usually the organization's name. Leave empty only if the logo is decorative; screen readers will then skip it.
+                </span>
             </StyledLabeledInput>
             <StyledLabeledInput>
                 <Label.Root id="cobranding-logo-size-label">Logo Size</Label.Root>
