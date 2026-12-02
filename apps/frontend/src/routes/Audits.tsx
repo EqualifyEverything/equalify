@@ -124,9 +124,39 @@ export const Audits = () => {
     }
   }, [list.audits, list.settled, list.isError]);
 
-  const handleCreatedByViewChange = (e: ChangeEvent<HTMLSelectElement>) => {
-    setAuditsTableCreatedByView(e.target.value);
+  // After the "Show" filter changes, say how many audits it now finds. The
+  // list updates without moving focus, so otherwise a screen reader user hears
+  // only the new option and can't tell what changed. A polite status region
+  // waits until VoiceOver has finished reading the new value instead of
+  // cutting it off, as the app-wide assertive announcer would.
+  const createdByChanged = useRef(false);
+  const [filterStatus, setFilterStatus] = useState("");
+  const announceFilterResult = (count: number) => {
+    if (!createdByChanged.current) return;
+    createdByChanged.current = false;
+    const whose = auditsTableCreatedByView === "all" ? "all audits" : "your audits";
+    const found = count === 0 ? "none found" : `${count} ${count === 1 ? "audit" : "audits"}`;
+    // Cleared first so the same message twice in a row is still read out
+    setFilterStatus("");
+    window.setTimeout(() => setFilterStatus(`Showing ${whose}: ${found}`), 100);
   };
+
+  const changeCreatedByView = (value: string) => {
+    if (value === auditsTableCreatedByView) return;
+    createdByChanged.current = true;
+    setAuditsTableCreatedByView(value);
+  };
+
+  const handleCreatedByViewChange = (e: ChangeEvent<HTMLSelectElement>) => {
+    changeCreatedByView(e.target.value);
+  };
+
+  // The cards view's list; the table view reports its own through onListSettled
+  useEffect(() => {
+    if (auditsTableView !== "cards") return;
+    if (list.isError) createdByChanged.current = false;
+    else if (list.settled) announceFilterResult(list.totalCount);
+  }, [list.settled, list.audits, list.isError]);
 
   return (
     <div className={styles.Audits}>
@@ -167,11 +197,15 @@ export const Audits = () => {
                 <input id="auditsSearch" type="text" value={searchString} onChange={(e) => setSearchString(e.target.value)}></input>
               </StyledLabeledInput>
               <StyledLabeledInput>
-                <label htmlFor="createdByView">Filter View:</label>
+                {/* "Show" rather than "Filter View": the Cards/Table switch beside
+                    this is also a "view", and VoiceOver's Form Controls rotor
+                    lists this by its label alone */}
+                <label htmlFor="createdByView">Show:</label>
                 <select onChange={handleCreatedByViewChange} value={auditsTableCreatedByView} id="createdByView">
                   <option value="user">My Audits</option>
                   <option value="all">All Audits</option>
                 </select>
+                <div role="status" className="sr-only">{filterStatus}</div>
               </StyledLabeledInput>
               {tagOptions.length > 0 && (
                 <StyledLabeledInput className={styles["tag-filter"]}>
@@ -295,7 +329,17 @@ export const Audits = () => {
                   <TbHelpCircleFilled />
                   <div className="text">
                     <h2>It looks like you haven’t created any accessibility audits yet.</h2>
-                    <p>Jump right in by <Link to="build/">creating your first audit</Link> or explore <a style={{ cursor: "pointer" }} onClick={() => setAuditsTableCreatedByView("all")}>existing reports</a> from across your organization to see what’s already being improved.</p>
+                    <p>Jump right in by <Link to="build/">creating your first audit</Link> or explore <button
+                      type="button"
+                      className={styles["inline-link"]}
+                      onClick={() => {
+                        changeCreatedByView("all");
+                        // This message goes away once audits show, which would
+                        // drop focus (and VoiceOver's cursor) to the top of the
+                        // page: put it on the control that just changed instead
+                        document.getElementById("createdByView")?.focus();
+                      }}
+                    >existing reports</button> from across your organization to see what’s already being improved.</p>
                   </div>
                 </Card>
               </>}
@@ -356,7 +400,13 @@ export const Audits = () => {
             )}
           </Tabs.Content>
           <Tabs.Content value="table">
-            <AuditsTable {...listFilters} enabled={filtersReady} />
+            <AuditsTable
+              {...listFilters}
+              enabled={filtersReady}
+              onListSettled={(count) => {
+                if (auditsTableView === "table") announceFilterResult(count);
+              }}
+            />
           </Tabs.Content>
         </Tabs.Root>
       </>

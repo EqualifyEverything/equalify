@@ -10,7 +10,7 @@ import {
 } from "@tanstack/react-table";
 import { SkeletonTable } from "./Skeleton";
 import { StyledButton } from "./StyledButton";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { formatId } from "../utils";
 import { Link } from "react-router-dom";
@@ -33,6 +33,8 @@ type Scan = AuditListScan;
 interface auditsTableProps {
   search: string;
   createdBy: string;
+  // Called with the matching audit count each time a list finishes loading
+  onListSettled?: (totalCount: number) => void;
   tagIds: string[];
   enabled?: boolean;
 }
@@ -43,7 +45,7 @@ const PAGE_SIZES = [10, 50, 100];
 // every time and re-render in an endless loop
 const NO_AUDITS: Audit[] = [];
 
-export const AuditsTable = ({ search, createdBy, tagIds, enabled = true }: auditsTableProps) => {
+export const AuditsTable = ({ search, createdBy, tagIds, enabled = true, onListSettled }: auditsTableProps) => {
   const [scrollFadeRef, showScrollFade] = useScrollFade();
 
   function renderSortingIcon(val: false | SortDirection) {
@@ -184,6 +186,10 @@ export const AuditsTable = ({ search, createdBy, tagIds, enabled = true }: audit
     defaultPageSize: PAGE_SIZES[0],
     enabled,
   });
+  useEffect(() => {
+    if (list.settled) onListSettled?.(list.totalCount);
+  }, [list.settled, list.audits]);
+
   // The pager describes the rows on screen; while the next page loads, that
   // is still the previous one
   const shownPage = list.shown?.page ?? 0;

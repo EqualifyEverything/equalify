@@ -78,6 +78,22 @@
   .card-tags {
     margin-bottom: variables.$spacing;
   }
+  // A button that reads like the links around it: it changes the filter on
+  // this page rather than going anywhere, so it's a button to assistive tech
+  .inline-link {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: variables.$red;
+    text-decoration: underline;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid variables.$red;
+      outline-offset: 2px;
+    }
+  }
   .audits-view-selector {
     display: inline-flex;
     align-content: flex-end;
@@ -119,5 +135,13 @@
         color: variables.$paper;
       }
     }
+  }
+}
+
+:global(body.dark) .Audits .inline-link {
+  color: variables.$yellow;
+
+  &:focus-visible {
+    outline-color: variables.$yellow;
   }
 }

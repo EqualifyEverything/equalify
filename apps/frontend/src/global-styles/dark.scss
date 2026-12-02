@@ -27,6 +27,11 @@ body.dark {
     color: variables.$paper;
     border-color: variables.$dark-border;
 
+    // $red only clears ~3.2:1 on near-black; yellow, as elsewhere in dark mode
+    &:focus-visible {
+      outline-color: variables.$yellow;
+    }
+
     // overrides the :has() rule in selects.scss that forces $black
     &:has(option:not([hidden]):checked) {
       color: variables.$paper;

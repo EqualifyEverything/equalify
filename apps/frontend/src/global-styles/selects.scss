@@ -33,9 +33,11 @@ select {
     align-items: center;
   }
 
+  // $gray against the $paper background is barely visible (about 1.1:1);
+  // $red matches the app's other focus rings and clears 3:1 (WCAG 1.4.11)
   &:focus-visible {
-    outline: 2px solid variables.$gray;
-    outline-offset: -1px;
+    outline: 2px solid variables.$red;
+    outline-offset: 2px;
   }
 
   &::picker-icon {
