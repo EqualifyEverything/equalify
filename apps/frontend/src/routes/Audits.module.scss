@@ -72,8 +72,24 @@
       flex-direction: column;
     }
   }
+  // Room for the placeholder, a couple of tags and the indicators before it
+  // wraps; on small screens the filters stack, so it takes the full width
   .tag-filter {
-    min-width: 240px;
+    min-width: 280px;
+
+    @media screen and (max-width: variables.$breakpoint-small) {
+      min-width: 0;
+      align-self: stretch;
+    }
+  }
+  // The tag field (react-select's container). The stacked label wrapper is a
+  // wrapping column flexbox, whose items line up at the start and shrink to
+  // fit their contents. align-self: stretch
+  // can't fix that: in a wrapping flexbox it only stretches to the widest
+  // item on the line (the label), not the wrapper. A percentage width is
+  // measured against the wrapper itself, so it does.
+  .tag-filter-field {
+    width: 100%;
   }
   .card-tags {
     margin-bottom: variables.$spacing;

@@ -14,8 +14,8 @@ import { StyledLabeledInput } from "#src/components/StyledLabeledInput.tsx";
 import { ChangeEvent, useEffect, useRef, useState } from "react";
 import { tagsFromAssignments, useAuditTags } from "../queries";
 import { useAuditsList } from "#src/queries/useAuditsList.ts";
-import Select, { MultiValue } from "react-select";
-import { useSelectStyles } from "../utils/useSelectStyles";
+import { MultiValue } from "react-select";
+import { MultiSelect } from "#src/components/MultiSelect.tsx";
 import { AuditTagList } from "#src/components/AuditTagList.tsx";
 import { TbHelpCircleFilled } from "react-icons/tb";
 import { WhatsNew } from "#src/components/WhatsNew.tsx";
@@ -25,6 +25,8 @@ const CARD_PAGE_SIZES = [15, 30, 60, 90];
 
 // Wait for a pause in typing before asking the backend to search
 const SEARCH_DELAY_MS = 300;
+
+type TagOption = { value: string; label: string };
 
 export const Audits = () => {
   const navigate = useNavigate();
@@ -44,7 +46,6 @@ export const Audits = () => {
   // page (to where, which way, and with which button), as opposed to a filter
   // or refetch moving it
   const cardPageMove = useRef<{ page: number; forward: boolean; byPointer: boolean; button: HTMLButtonElement | null } | null>(null);
-  const selectStyles = useSelectStyles();
   const { data: allTags, isLoading: tagsLoading } = useAuditTags();
   const tagOptions = (allTags ?? []).map((tag) => ({ value: tag.id, label: tag.name }));
   // Ignore remembered tags that have since been deleted or merged away
@@ -124,27 +125,46 @@ export const Audits = () => {
     }
   }, [list.audits, list.settled, list.isError]);
 
-  // After the "Show" filter changes, say how many audits it now finds. The
-  // list updates without moving focus, so otherwise a screen reader user hears
-  // only the new option and can't tell what changed. A polite status region
-  // waits until VoiceOver has finished reading the new value instead of
-  // cutting it off, as the app-wide assertive announcer would.
-  const createdByChanged = useRef(false);
+  // After the "Show" or tag filter changes, say how many audits it now finds.
+  // The list updates without moving focus, so otherwise a screen reader user
+  // hears only the control and can't tell what changed. A polite status
+  // region waits until VoiceOver has finished reading the control instead of
+  // cutting it off, as the app-wide assertive announcer would. The note is
+  // what changed ("Removed tag X."), said before the count; null means no
+  // filter change is waiting to be announced.
+  const pendingFilterNote = useRef<string | null>(null);
   const [filterStatus, setFilterStatus] = useState("");
   const announceFilterResult = (count: number) => {
-    if (!createdByChanged.current) return;
-    createdByChanged.current = false;
+    if (pendingFilterNote.current === null) return;
+    const note = pendingFilterNote.current;
+    pendingFilterNote.current = null;
     const whose = auditsTableCreatedByView === "all" ? "all audits" : "your audits";
+    const tagged = activeTagFilter.length === 0 ? "" : activeTagFilter.length === 1 ? " with the selected tag" : " with the selected tags";
     const found = count === 0 ? "none found" : `${count} ${count === 1 ? "audit" : "audits"}`;
     // Cleared first so the same message twice in a row is still read out
     setFilterStatus("");
-    window.setTimeout(() => setFilterStatus(`Showing ${whose}: ${found}`), 100);
+    window.setTimeout(() => setFilterStatus(`${note} Showing ${whose}${tagged}: ${found}`.trim()), 100);
   };
 
   const changeCreatedByView = (value: string) => {
     if (value === auditsTableCreatedByView) return;
-    createdByChanged.current = true;
+    pendingFilterNote.current = "";
     setAuditsTableCreatedByView(value);
+  };
+
+  // Removing or clearing tags with the field's own buttons is announced by
+  // MultiSelect (and the rest by react-select), so the status after loading
+  // just adds the count
+  const handleTagFilterChange = (selected: MultiValue<TagOption>) => {
+    pendingFilterNote.current = "";
+    setAuditsTableTagFilter(selected.map((option) => option.value));
+  };
+
+  const clearTagFilter = () => {
+    pendingFilterNote.current = "Cleared all tag filters.";
+    setAuditsTableTagFilter([]);
+    // The empty-state card holding this button goes away once audits show
+    document.getElementById("auditsTagFilter")?.focus();
   };
 
   const handleCreatedByViewChange = (e: ChangeEvent<HTMLSelectElement>) => {
@@ -154,7 +174,7 @@ export const Audits = () => {
   // The cards view's list; the table view reports its own through onListSettled
   useEffect(() => {
     if (auditsTableView !== "cards") return;
-    if (list.isError) createdByChanged.current = false;
+    if (list.isError) pendingFilterNote.current = null;
     else if (list.settled) announceFilterResult(list.totalCount);
   }, [list.settled, list.audits, list.isError]);
 
@@ -205,22 +225,20 @@ export const Audits = () => {
                   <option value="user">My Audits</option>
                   <option value="all">All Audits</option>
                 </select>
-                <div role="status" className="sr-only">{filterStatus}</div>
               </StyledLabeledInput>
+              <div role="status" className="sr-only">{filterStatus}</div>
               {tagOptions.length > 0 && (
                 <StyledLabeledInput className={styles["tag-filter"]}>
                   <label htmlFor="auditsTagFilter">Filter by Tags:</label>
-                  <Select
+                  <MultiSelect<TagOption>
                     inputId="auditsTagFilter"
-                    className="react-select"
-                    isMulti
+                    className={"react-select " + styles["tag-filter-field"]}
+                    itemLabel="tag"
+                    clearAllLabel="Clear all tag filters"
                     options={tagOptions}
                     value={tagOptions.filter((option) => activeTagFilter.includes(option.value))}
-                    onChange={(selected: MultiValue<{ value: string; label: string }>) =>
-                      setAuditsTableTagFilter(selected.map((option) => option.value))
-                    }
+                    onChange={handleTagFilterChange}
                     placeholder="Any tag..."
-                    styles={selectStyles}
                   />
                 </StyledLabeledInput>
               )}
@@ -320,7 +338,7 @@ export const Audits = () => {
                   <TbHelpCircleFilled />
                   <div className="text">
                     <h2>No audits match the selected tags.</h2>
-                    <StyledButton variant="light" label="Clear Tag Filter" onClick={() => setAuditsTableTagFilter([])} />
+                    <StyledButton variant="light" label="Clear Tag Filter" onClick={clearTagFilter} />
                   </div>
                 </Card>
               )}

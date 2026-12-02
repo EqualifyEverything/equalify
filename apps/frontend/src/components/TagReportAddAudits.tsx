@@ -1,11 +1,11 @@
 import { useRef, useState } from "react";
-import Select, { MultiValue, SelectInstance } from "react-select";
+import type { MultiValue, SelectInstance } from "react-select";
+import { MultiSelect } from "./MultiSelect";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as API from "aws-amplify/api";
 import { FaPlus } from "react-icons/fa";
 import { StyledButton } from "./StyledButton";
 import { useGlobalStore } from "../utils";
-import { useSelectStyles } from "../utils/useSelectStyles";
 import styles from "./TagReportAddAudits.module.scss";
 
 const apiClient = API.generateClient();
@@ -29,7 +29,6 @@ const normalizeId = (id: string) => id.replace(/-/g, "").toLowerCase();
 export const TagReportAddAudits = ({ tagId, tagName, taggedAuditIds }: TagReportAddAuditsProps) => {
   const queryClient = useQueryClient();
   const { setAnnounceMessage } = useGlobalStore();
-  const selectStyles = useSelectStyles();
   const selectRef = useRef<SelectInstance<AuditOption, true>>(null);
   const [selected, setSelected] = useState<AuditOption[]>([]);
   const [isAdding, setIsAdding] = useState(false);
@@ -87,11 +86,11 @@ export const TagReportAddAudits = ({ tagId, tagName, taggedAuditIds }: TagReport
     <div className={styles.TagReportAddAudits}>
       <div className={styles.field}>
         <label htmlFor="tagReportAddAudits">Add audits to this tag:</label>
-        <Select<AuditOption, true>
+        <MultiSelect<AuditOption>
           ref={selectRef}
           inputId="tagReportAddAudits"
           className="react-select"
-          isMulti
+          itemLabel="audit"
           isClearable={false}
           isLoading={isLoading}
           isDisabled={isAdding}
@@ -100,7 +99,6 @@ export const TagReportAddAudits = ({ tagId, tagName, taggedAuditIds }: TagReport
           onChange={(value: MultiValue<AuditOption>) => setSelected([...value])}
           placeholder="Search audits..."
           noOptionsMessage={() => (allAudits && !options.length ? "Every audit already has this tag" : "No matching audits")}
-          styles={selectStyles}
         />
       </div>
       <StyledButton
