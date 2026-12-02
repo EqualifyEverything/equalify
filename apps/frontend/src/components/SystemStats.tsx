@@ -13,6 +13,8 @@ import {
 } from "recharts";
 import { SkeletonTable } from "./Skeleton";
 import themeVariables from "../global-styles/variables.module.scss";
+import tooltipStyles from "./ChartTooltipContent.module.scss";
+import { useScrollFade } from "#src/utils/useScrollFade.ts";
 import style from "./SystemStats.module.scss";
 
 // Shapes mirror apps/backend/utils/kpis.ts - the one place every figure is defined.
@@ -131,7 +133,42 @@ const StatCard = ({ label, value, subLabel, subValue }: StatCardProps) => (
     </div>
 );
 
+// Axis text and lines follow the chart card's text color (currentColor), so they
+// keep full contrast in both themes instead of Recharts' fixed #666 grey.
+// Lines are softened a little; they're non-text graphics and only need 3:1.
+const axisProps = {
+    tick: { fontSize: 12, fill: "currentColor" },
+    axisLine: { stroke: "currentColor", strokeOpacity: 0.6 },
+    tickLine: { stroke: "currentColor", strokeOpacity: 0.6 },
+};
+
+// Recharts colors each legend label to match its series, which puts red text on
+// a near-black card in dark mode (~3.2:1). The swatch beside each label already
+// carries the series color, so the text itself uses the normal text color.
+const legendFormatter = (value: string) => <span className={style.legendText}>{value}</span>;
+
+// Shared by both monthly charts. Recharts' default tooltip hardcodes a white
+// background and grey border inline, so it can't follow dark mode; this uses
+// the app's chart tooltip styles, which already have a dark variant.
+const MonthlyTooltip = ({ active, payload }: { active?: boolean; payload?: any[] }) => {
+    if (!active || !payload?.length) return null;
+    const row = payload[0].payload as MonthlyKpi;
+    return (
+        <div className={tooltipStyles.tooltip}>
+            <div>{formatMonth(row.month)}{row.partial ? " (to date)" : ""}</div>
+            {payload.map((entry) => (
+                <div key={entry.dataKey} className={style.tooltipRow}>
+                    {/* "currentColor" series resolve to the tooltip's own text color, matching the chart in both themes */}
+                    <span className={style.tooltipSwatch} style={{ background: entry.color }} aria-hidden="true" />
+                    {entry.name}: <b>{formatNumber(entry.value)}</b>
+                </div>
+            ))}
+        </div>
+    );
+};
+
 export const SystemStats = () => {
+    const [scrollFadeRef, showScrollFade] = useScrollFade();
     const { data, isLoading, isError } = useQuery<SystemStatsData>({
         queryKey: ["system-stats"],
         queryFn: async () => {
@@ -266,16 +303,16 @@ export const SystemStats = () => {
 
             {data.monthly && data.monthly.length > 0 && (
                 <section>
-                    <h3 className={style.sectionHeading}>Monthly KPIs (Last {data.monthly.length} Months)</h3>
+                    <h3 id="system-stats-monthly-heading" className={style.sectionHeading}>Monthly KPIs (Last {data.monthly.length} Months)</h3>
                     <div className={style.charts}>
                         <figure className={style.chart}>
                             <figcaption className={style.chartTitle}>Sessions and active users</figcaption>
                             <ResponsiveContainer width="100%" height={220}>
                                 <LineChart data={chartRows} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-                                    <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-                                    <YAxis tick={{ fontSize: 12 }} allowDecimals={false} />
-                                    <Tooltip />
-                                    <Legend />
+                                    <XAxis dataKey="label" {...axisProps} />
+                                    <YAxis {...axisProps} allowDecimals={false} />
+                                    <Tooltip content={<MonthlyTooltip />} cursor={{ stroke: "currentColor", strokeOpacity: 0.4 }} />
+                                    <Legend formatter={legendFormatter} />
                                     <Line type="monotone" dataKey="sessions" name="Sessions" stroke={themeVariables.red} strokeWidth={3} isAnimationActive={false} />
                                     <Line type="monotone" dataKey="activeUsers" name="Active users" stroke="currentColor" strokeWidth={3} isAnimationActive={false} />
                                 </LineChart>
@@ -285,38 +322,47 @@ export const SystemStats = () => {
                             <figcaption className={style.chartTitle}>Pages scanned</figcaption>
                             <ResponsiveContainer width="100%" height={220}>
                                 <BarChart data={chartRows} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-                                    <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-                                    <YAxis tick={{ fontSize: 12 }} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} />
-                                    <Tooltip />
-                                    <Legend />
+                                    <XAxis dataKey="label" {...axisProps} />
+                                    <YAxis {...axisProps} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} />
+                                    <Tooltip content={<MonthlyTooltip />} cursor={{ fill: "currentColor", fillOpacity: 0.1 }} />
+                                    <Legend formatter={legendFormatter} />
                                     <Bar dataKey="htmlScans" name="HTML pages" stackId="pages" fill={themeVariables.red} isAnimationActive={false} />
                                     <Bar dataKey="pdfScans" name="PDF documents" stackId="pages" fill="currentColor" isAnimationActive={false} />
                                 </BarChart>
                             </ResponsiveContainer>
                         </figure>
                     </div>
-                    <div className={style.tableWrap}>
-                        <table className="w-full border-collapse border border-gray-300" aria-label="Monthly KPIs">
-                            <thead>
-                                <tr className="bg-gray-100">
-                                    {["Month", "Sessions", "Active Users", "Units Served", "Scan Runs", "HTML Pages", "PDF Pages", "New Users", "New Audits"].map((header) => (
-                                        <th key={header} scope="col" className="border border-gray-300 px-4 py-2 text-left font-semibold">{header}</th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {data.monthly.map((row, index) => (
-                                    <tr key={row.month} className={index % 2 === 0 ? "bg-white" : "bg-gray-50"}>
-                                        <th scope="row" className="border border-gray-300 px-4 py-2 text-left font-normal whitespace-nowrap">
-                                            {formatMonth(row.month)}{row.partial ? " (to date)" : ""}
-                                        </th>
-                                        {[row.sessions, row.activeUsers, row.unitsServed, row.scanRuns, row.htmlScans, row.pdfScans, row.newUsers, row.newAudits].map((value, i) => (
-                                            <td key={i} className={`border border-gray-300 px-4 py-2 ${style.numeric}`}>{formatNumber(value)}</td>
+                    <div className={`table-container ${style.tableContainer}`}>
+                        <div
+                            className={"table-scroll-wrapper" + (showScrollFade ? " scroll-fade-active" : "")}
+                            ref={scrollFadeRef}
+                            tabIndex={0}
+                            role="region"
+                            aria-label="Monthly KPIs table, scrollable horizontally"
+                        >
+                            <table className={style.monthlyTable} aria-labelledby="system-stats-monthly-heading">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Month</th>
+                                        {["Sessions", "Active Users", "Units Served", "Scan Runs", "HTML Pages", "PDF Pages", "New Users", "New Audits"].map((header) => (
+                                            <th key={header} scope="col" className={style.numeric}>{header}</th>
                                         ))}
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                    {data.monthly.map((row) => (
+                                        <tr key={row.month}>
+                                            <th scope="row">
+                                                {formatMonth(row.month)}{row.partial ? " (to date)" : ""}
+                                            </th>
+                                            {[row.sessions, row.activeUsers, row.unitsServed, row.scanRuns, row.htmlScans, row.pdfScans, row.newUsers, row.newAudits].map((value, i) => (
+                                                <td key={i} className={style.numeric}>{formatNumber(value)}</td>
+                                            ))}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                     <p className={style.note}>
                         * current month to date. Sessions, Active Users, and Units Served are recorded from the release that added session tracking onward; earlier months show 0. Units Served counts distinct departments for SSO logins only.
