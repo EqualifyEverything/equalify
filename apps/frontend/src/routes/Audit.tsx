@@ -4,6 +4,7 @@ import * as API from "aws-amplify/api";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 const apiClient = API.generateClient();
 import { useEffect, useRef, useState, ChangeEvent } from "react";
+import { blockersChartSummary } from "../utils/blockersChartSummary";
 import {
   LineChart,
   Line,
@@ -712,45 +713,45 @@ export const Audit = () => {
                       <span role="status" className="sr-only">{chartRangeStatus}</span>
                     </div>
                   </div>
+                  {/* The tab names say what each view is, so there's no
+                      per-tab description: VoiceOver read it again on every
+                      tab, after every arrow press. What the chart shows, and
+                      that the table has every value, is in the chart's own
+                      name instead. */}
                   <Tabs.Root
                     defaultValue="chart"
                     orientation="horizontal"
                     className="chart-tabs"
                   >
-                    <span id="blockers-chart-tabs-hint" className="sr-only">
-                      Both views show the same blockers-over-time data.
-                      Table view presents it as text instead of a chart.
-                    </span>
-                    <Tabs.List aria-label="Blockers over time: chart or table view">
-                      <Tabs.Trigger
-                        value="chart"
-                        className="trigger"
-                        aria-describedby="blockers-chart-tabs-hint"
-                      >
+                    <Tabs.List aria-label="Blockers over time">
+                      <Tabs.Trigger value="chart" className="trigger">
                         Chart View
                       </Tabs.Trigger>
-                      <Tabs.Trigger
-                        value="table"
-                        className="trigger"
-                        aria-describedby="blockers-chart-tabs-hint"
-                      >
+                      <Tabs.Trigger value="table" className="trigger">
                         Table View
                       </Tabs.Trigger>
                     </Tabs.List>
-                    <Tabs.Content value="chart">
+                    {/* The chart itself takes focus (for its keyboard tooltip),
+                        so the panel doesn't need to be a Tab stop as well */}
+                    <Tabs.Content value="chart" tabIndex={-1}>
                       <ResponsiveContainer width="100%" height={170}>
                         <LineChart
                           data={chartData.data}
                           //margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
                           accessibilityLayer={true}
+                          // Recharts makes an accessible chart role="application",
+                          // which puts VoiceOver in a mode that passes keys
+                          // straight to the chart and reads nothing useful.
+                          // As an image with a summary, VoiceOver reads the
+                          // trend in one go and points to the table for detail.
+                          role="img"
+                          aria-label={blockersChartSummary((chartData as any).data, (chartData as any).period_days)}
                           margin={{
                             top: 10,
                             right: 10,
                             left: -20,
                             bottom: 5,
                           }}
-                          title="Blockers over time trend chart"
-                          desc="Line chart showing blocker counts over time. Switch to the table view for detailed values."
                         >
                           {/* <CartesianGrid strokeDasharray="6 6" />
                      */}
@@ -805,9 +806,15 @@ export const Audit = () => {
                       </ResponsiveContainer>
                     </Tabs.Content>
                     <Tabs.Content value="table">
+                      {((chartData as any).individualScans ?? []).length === 0 ? (
+                        <p>No scans in the last {(chartData as any).period_days} days.</p>
+                      ) : (
                       <div className={style["blockers-data-table"]}>
                         <div className={"table-container card-table"}>
-                          <table aria-labelledby="blockers-chart-heading">
+                          <table>
+                            {/* Named for what's in it: the heading it used
+                                to borrow ("1,234 Blockers") is just today's count */}
+                            <caption className="sr-only">Scans in the last {(chartData as any).period_days} days</caption>
                             <thead>
                               <tr>
                                 <th scope="col">Scan Date</th>
@@ -857,6 +864,7 @@ export const Audit = () => {
                           </table>
                         </div>
                       </div>
+                      )}
                     </Tabs.Content>
                   </Tabs.Root>
                 </div>

@@ -37,8 +37,24 @@
         @include fonts.raleway-bold;
         border-bottom: calc(variables.$spacing/2) solid variables.$white;
       }
+      // These sit on the dark chart card, where the browser's default ring
+      // can all but disappear; yellow, as elsewhere on dark surfaces
+      &:focus-visible {
+        outline: 2px solid variables.$yellow;
+        outline-offset: 2px;
+      }
     }
     div[role="tabpanel"]{
       padding-top:calc(2*variables.$spacing);
+
+      &:focus-visible {
+        outline: 2px solid variables.$yellow;
+        outline-offset: 2px;
+      }
+    }
+    // The chart itself, focusable for its keyboard tooltip
+    svg[role="img"]:focus-visible {
+      outline: 2px solid variables.$yellow;
+      outline-offset: 2px;
     }
 }
