@@ -15,6 +15,11 @@
         }
         select{
           padding: variables.$spacing;
+          // These sit on the dark chart card, where the usual red focus
+          // ring only clears ~3.2:1; yellow, as elsewhere on dark surfaces
+          &:focus-visible {
+            outline-color: variables.$yellow;
+          }
         }
     }
 }

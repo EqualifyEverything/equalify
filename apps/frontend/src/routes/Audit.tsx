@@ -248,6 +248,27 @@ export const Audit = () => {
     //refetchInterval: 5000,
   });
 
+  // After the Date Range changes, say what the chart now shows. The chart
+  // updates in place without moving focus, so otherwise VoiceOver users hear
+  // only the new option and can't tell whether (or when) anything changed. A
+  // polite status region waits until the new value has been read out.
+  const chartRangeChanged = useRef(false);
+  const [chartRangeStatus, setChartRangeStatus] = useState("");
+  useEffect(() => {
+    if (!chartRangeChanged.current || isChartFetching) return;
+    const data = (chartData as any)?.data;
+    // Still the previous range's placeholder data
+    if ((chartData as any)?.period_days !== chartRange) return;
+    chartRangeChanged.current = false;
+    const blockers = data?.length ? data[data.length - 1].blockers : null;
+    const message = blockers === null
+      ? `Showing the last ${chartRange} days.`
+      : `Showing the last ${chartRange} days: ${blockers.toLocaleString()} ${blockers === 1 ? "blocker" : "blockers"}.`;
+    // Cleared first so the same message twice in a row is still read out
+    setChartRangeStatus("");
+    window.setTimeout(() => setChartRangeStatus(message), 100);
+  }, [chartData, isChartFetching, chartRange]);
+
   const handleUrlInput = async (_changedPages: Page[]) => {
     // just here to have a void function to hand to AuditPagesInput
     //console.log("Url Input...");
@@ -654,10 +675,13 @@ export const Audit = () => {
                       </h2>
                       <span className="font-small">
                         Last {chartData.period_days} Days:
+                        {/* Visual only: a live region that appears already
+                            holding its content, with only an aria-label for
+                            text, isn't reliably read by VoiceOver. The
+                            result is announced below instead. */}
                         {isChartFetching && (
                           <span
-                            role="status"
-                            aria-label="Refreshing chart data"
+                            aria-hidden="true"
                             style={{ marginLeft: 8, display: "inline-flex", verticalAlign: "middle" }}
                           >
                             <GrPowerCycle className="icon-small" style={{ animation: "spin 1s linear infinite" }} />
@@ -666,22 +690,26 @@ export const Audit = () => {
                       </span>
                     </div>
                     <div className="chart-ranger-select">
+                      {/* No aria-label: it overrode this visible label, so
+                          VoiceOver (and its Form Controls rotor) said "Select
+                          Date Range", which doesn't match what's on screen
+                          for voice control users either */}
                       <label htmlFor="chart-range-select">Date Range</label>
                       <select
                         id="chart-range-select"
                         name="ChartRangeSelect"
                         value={chartRange}
                         onChange={(event: ChangeEvent<HTMLSelectElement>) => {
-                          event.preventDefault();
+                          chartRangeChanged.current = true;
                           setChartRange(parseInt(event.target.value));
                         }}
-                        aria-label="Select Date Range"
                       >
                         <option value={7}>Week</option>
                         <option value={30}>Month</option>
                         <option value={90}>Quarter</option>
                         <option value={365}>Year</option>
                       </select>
+                      <span role="status" className="sr-only">{chartRangeStatus}</span>
                     </div>
                   </div>
                   <Tabs.Root
