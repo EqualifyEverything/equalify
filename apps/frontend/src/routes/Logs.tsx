@@ -4,11 +4,14 @@ import getLogsResponse from "../../../../shared/types/logs";
 import getLogsResponseLog from "../../../../shared/types/logs";
 import { ChangeEvent, useMemo, useState } from "react";
 import {
+  Column,
   ColumnDef,
   flexRender,
   getCoreRowModel,
+  SortingState,
   useReactTable,
 } from "@tanstack/react-table";
+import { FaArrowDown, FaArrowUp } from "react-icons/fa";
 import { SkeletonTable } from "#src/components/Skeleton.tsx";
 import { StyledButton } from "#src/components/StyledButton.tsx";
 import style from './Logs.module.scss';
@@ -18,15 +21,23 @@ export const Logs = () => {
   const [scrollFadeRef, showScrollFade] = useScrollFade();
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(50);
+  // Sorted in the backend across every log, one column at a time. Each
+  // column's id is the name getLogs sorts by. Newest first to start with, and
+  // there is always a sort, so a header press only ever flips its direction.
+  const [sorting, setSorting] = useState<SortingState>([{ id: "created_at", desc: true }]);
+  const sortBy = sorting[0]?.id ?? "created_at";
+  const sortOrder = sorting[0]?.desc === false ? "asc" : "desc";
 
   const { data: logs, isLoading, isError } = useQuery({
-    queryKey: ["logs"],
+    // Everything the request depends on, so a new page, size or sort is fetched
+    // straight away rather than on the next five-second refresh
+    queryKey: ["logs", page, pageSize, sortBy, sortOrder],
     queryFn: async () => {
       return (await (
         await API.get({
           apiName: "auth",
           path: "/getLogs",
-          options: { queryParams: { page: page.toString(), pageSize: pageSize.toString() } },
+          options: { queryParams: { page: page.toString(), pageSize: pageSize.toString(), sortBy, sortOrder } },
         }).response
       ).body.json()) as unknown as getLogsResponse;
     },
@@ -46,6 +57,7 @@ export const Logs = () => {
       {
         accessorKey: "created_at",
         header: "Date",
+        sortDescFirst: true,
         cell: ({ getValue }) => {
           const theDate = getValue() as string;
           return new Date(theDate).toLocaleString("en-US", {
@@ -60,7 +72,9 @@ export const Logs = () => {
       
       {
         accessorKey: "LogToUser",
+        id: "user",
         header: "User",
+        sortDescFirst: false,
         cell: ({ getValue }) => {
             const userObj = getValue() as userObj ?? null;
             return userObj ? `${userObj.name} (${userObj.email})` : "N/A";
@@ -69,6 +83,7 @@ export const Logs = () => {
       {
         accessorKey: "message",
         header: "Message",
+        sortDescFirst: false,
         meta: {
           className: style["message"]
         },
@@ -78,7 +93,9 @@ export const Logs = () => {
       },
       {
         accessorKey: "LogToAudit",
+        id: "audit",
         header: "Audit",
+        sortDescFirst: false,
         cell: ({ getValue }) => {
             const userObj = getValue() as { name:string } ?? null;
             return userObj && userObj.name ? userObj.name : "N/A";
@@ -93,11 +110,28 @@ export const Logs = () => {
     getCoreRowModel: getCoreRowModel(),
     manualPagination: true,
     pageCount: logs ? Math.ceil(logs?.logs_aggregate?.aggregate?.count / pageSize) : 0,
+    manualSorting: true,
+    enableMultiSort: false,
+    enableSortingRemoval: false,
+    state: { sorting },
+    onSortingChange: (updater) => {
+      setSorting(updater);
+      // A new order starts from its first page
+      setPage(0);
+    },
   });
 
   const handlePageSizeChange = (e: ChangeEvent<HTMLSelectElement>)=>{
       setPageSize(parseInt(e.target.value))
+      // The old page number may not exist at the new size
+      setPage(0);
     }
+
+  // What a column's sort button will do when pressed, for screen readers
+  const sortButtonLabel = (column: Column<getLogsResponseLog, unknown>) => {
+    const name = typeof column.columnDef.header === "string" ? column.columnDef.header : column.id;
+    return `Sort by "${name}" ${column.getNextSortingOrder() === "asc" ? "ascending" : "descending"}`;
+  };
 
   return (
     <>
@@ -122,13 +156,33 @@ export const Logs = () => {
                         key={header.id}
                         scope="col"
                         className="border border-gray-300 px-4 py-2 text-left font-semibold"
+                        aria-sort={
+                          header.column.getIsSorted() === "asc"
+                            ? "ascending"
+                            : header.column.getIsSorted() === "desc"
+                              ? "descending"
+                              : "none"
+                        }
                       >
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
+                        {header.isPlaceholder ? null : (
+                          <button
+                            type="button"
+                            className={style["header-sort"]}
+                            onClick={header.column.getToggleSortingHandler()}
+                            aria-label={sortButtonLabel(header.column)}
+                          >
+                            <span className={style["header-label"]}>
+                              {flexRender(header.column.columnDef.header, header.getContext())}
+                            </span>
+                            {header.column.getIsSorted() === "asc" ? (
+                              <FaArrowUp />
+                            ) : header.column.getIsSorted() === "desc" ? (
+                              <FaArrowDown />
+                            ) : (
+                              <span className={style["arrow-placeholder"]} />
                             )}
+                          </button>
+                        )}
                       </th>
                     ))}
                   </tr>

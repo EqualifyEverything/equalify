@@ -8,3 +8,31 @@
   word-break: break-word;
   overflow-wrap: break-word;
 }
+// Column headers are buttons that sort the whole log (as in the Audits table)
+.header-sort {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+  font-weight: bold;
+  &:hover {
+    color: variables.$red;
+  }
+}
+.header-label {
+  margin-right: calc(variables.$spacing/2);
+}
+.arrow-placeholder {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+}
+:global(body.dark) {
+  .header-sort:hover {
+    color: variables.$yellow;
+  }
+}

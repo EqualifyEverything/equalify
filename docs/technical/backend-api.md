@@ -65,9 +65,9 @@ Endpoints requiring a valid JWT token:
 | `getMostCommonBlockers` | GET | Paginated "most common blockers" list (backs the Summary View card) |
 | `getAuditRecommendations` | GET | Recommendations view: one row per unique blocker (`content_hash_id`) in the latest scan, ranked by occurrences; web pages only (blockers on PDF URLs are left out and counted in `stats.pdfBlockersExcluded`); `status` (active / ignored / all), `repeat` (all / repeated / single), `page`, `pageSize`; each item carries `ignoredStatus` (the optional `ignored_blockers.status`, null when none) |
 | `getBlockerUrls` | GET | Every occurrence of one grouped blocker in the latest scan, one row per occurrence; `content_hash_id`, `page`, `pageSize` (backs the "View all occurrences" drawer and its CSV copy) |
-| `exportAuditTable` | GET | Export blocker table as CSV; the last column, `Ignore Status`, is the label of the ignored blocker's status (empty when none) |
+| `exportAuditTable` | GET | Export blocker table as CSV. Columns are only ever appended: `Ignore Status` is the label of the ignored blocker's status (empty when none), and the last, `Permanent ID`, stays the same for the same blocker across scans (a hash of URL, `content_hash_id` and rule ids; repeats on one page get `-2`, `-3`; see `utils/permanentBlockerId.ts`), whereas `ID` (`short_id`) is new in every scan |
 | `exportAuditTablePdfSourceLinks` | GET | Export PDF source links for blockers |
-| `getLogs` | GET | Get activity logs |
+| `getLogs` | GET | Get activity logs, one page at a time: `page`, `pageSize` (up to 100), `sortBy` (`created_at` default, `user`, `message`, `audit`) and `sortOrder` (`desc` default); logs with no user or audit sort last either way |
 | `inviteUser` | POST | Invite a new user |
 | `trackUser` | POST | Track user analytics events |
 | `trackSession` | POST | Record an authenticated app load or login (optionally with SSO org fields from Microsoft Graph) for monthly KPIs |
