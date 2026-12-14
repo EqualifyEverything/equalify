@@ -15,6 +15,8 @@ Only standards that actually apply to your data appear in the list.
 - **Download the report** as a CSV file, which is helpful for teams that want to manage issues in issue-tracking software (e.g., JIRA, Rally). Click **Download** to choose from:
     - **Export filtered blockers:** Only the blockers matching your current filters and search.
     - **Export all blockers:** Every blocker in the audit, ignoring any filters currently applied.
+
+    Each row has two IDs. **ID** is the one shown in the Detailed View, and it's new every time the audit is scanned. **Permanent ID**, the last column, stays the same for the same blocker in every scan, so you can match rows between exports from different scans (for example, to see which blockers were fixed). A blocker counts as the same when the same rule fails on the same code on the same URL; if any of those changes, it gets a new Permanent ID. If identical code fails the same rule more than once on a page, the repeats end in -2, -3, and so on.
     - **Export PDF Source Page URLs:** A separate export listing the HTML pages that link out to PDF documents, alongside those PDF URLs — useful for tracking down where a flagged PDF is referenced from. Only available when viewing your own audits, not on shared report links.<br>
 <img src="https://github.com/EqualifyEverything/equalify-docs/blob/46ed941ba70a82efbf5bddc737451c34a90fff83/user/User%20Guide%20Images/Sec%203_Audit%20Detail%20View%20Filtering%20and%20Search.png" alt="Audit Report Detailed View header with Active/ Ignored / All tabs, and All / HTML / PDF filter buttons, Filter by Tags, Filter by Categories, and Search by URL field." width="500"/><br>
 ## Detailed Issue List

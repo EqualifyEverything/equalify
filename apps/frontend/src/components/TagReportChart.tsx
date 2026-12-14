@@ -1,4 +1,5 @@
-import { ChangeEvent } from "react";
+import { ChangeEvent, useEffect, useRef, useState } from "react";
+import { blockersChartSummary } from "../utils/blockersChartSummary";
 import * as Tabs from "@radix-ui/react-tabs";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { TbHistory } from "react-icons/tb";
@@ -74,6 +75,25 @@ export const TagReportChart = ({ chartData, isLoading, isFetching, days, onDaysC
   // The table lists only days something changed, rather than every day
   const scanDays = points.filter((point) => point.scansCompleted > 0).reverse();
 
+  // After the Date Range changes, say what the chart now shows. The chart
+  // updates in place without moving focus, so otherwise VoiceOver users hear
+  // only the new option and can't tell whether (or when) anything changed. A
+  // polite status region waits until the new value has been read out.
+  const rangeChanged = useRef(false);
+  const [rangeStatus, setRangeStatus] = useState("");
+  useEffect(() => {
+    if (!rangeChanged.current || isFetching) return;
+    // Still the previous range's placeholder data
+    if (chartData?.period_days !== days) return;
+    rangeChanged.current = false;
+    const message = latest
+      ? `Showing the last ${days} days: ${latest.blockers.toLocaleString()} combined ${latest.blockers === 1 ? "blocker" : "blockers"}.`
+      : `Showing the last ${days} days.`;
+    // Cleared first so the same message twice in a row is still read out
+    setRangeStatus("");
+    window.setTimeout(() => setRangeStatus(message), 100);
+  }, [chartData, isFetching, days]);
+
   return (
     <Card variant="dark" className="blockers-chart">
       {isLoading && <SkeletonChart />}
@@ -87,10 +107,13 @@ export const TagReportChart = ({ chartData, isLoading, isFetching, days, onDaysC
               </h2>
               <span className="font-small">
                 Last {chartData!.period_days} Days:
+                {/* Visual only: a live region that appears already holding
+                    its content, with only an aria-label for text, isn't
+                    reliably read by VoiceOver. The result is announced
+                    after the Date Range instead. */}
                 {isFetching && (
                   <span
-                    role="status"
-                    aria-label="Refreshing chart data"
+                    aria-hidden="true"
                     style={{ marginLeft: 8, display: "inline-flex", verticalAlign: "middle" }}
                   >
                     <GrPowerCycle className="icon-small" style={{ animation: "spin 1s linear infinite" }} />
@@ -103,36 +126,47 @@ export const TagReportChart = ({ chartData, isLoading, isFetching, days, onDaysC
               <select
                 id="tag-report-range-select"
                 value={days}
-                onChange={(event: ChangeEvent<HTMLSelectElement>) => onDaysChange(parseInt(event.target.value))}
+                onChange={(event: ChangeEvent<HTMLSelectElement>) => {
+                  rangeChanged.current = true;
+                  onDaysChange(parseInt(event.target.value));
+                }}
               >
                 <option value={7}>Week</option>
                 <option value={30}>Month</option>
                 <option value={90}>Quarter</option>
                 <option value={365}>Year</option>
               </select>
+              <span role="status" className="sr-only">{rangeStatus}</span>
             </div>
           </div>
+          {/* The tab names say what each view is, so there's no per-tab
+              description: VoiceOver read it again on every tab, after every
+              arrow press. What the chart shows, and that the table has the
+              values, is in the chart's own name instead. */}
           <Tabs.Root defaultValue="chart" orientation="horizontal" className="chart-tabs">
-            <span id="tag-report-chart-tabs-hint" className="sr-only">
-              Both views show the same combined blockers-over-time data.
-              Table view presents it as text instead of a chart.
-            </span>
-            <Tabs.List aria-label="Combined blockers over time: chart or table view">
-              <Tabs.Trigger value="chart" className="trigger" aria-describedby="tag-report-chart-tabs-hint">
+            <Tabs.List aria-label="Combined blockers over time">
+              <Tabs.Trigger value="chart" className="trigger">
                 Chart View
               </Tabs.Trigger>
-              <Tabs.Trigger value="table" className="trigger" aria-describedby="tag-report-chart-tabs-hint">
+              <Tabs.Trigger value="table" className="trigger">
                 Table View
               </Tabs.Trigger>
             </Tabs.List>
-            <Tabs.Content value="chart">
+            {/* The chart itself takes focus (for its keyboard tooltip), so
+                the panel doesn't need to be a Tab stop as well */}
+            <Tabs.Content value="chart" tabIndex={-1}>
               <ResponsiveContainer width="100%" height={170}>
                 <LineChart
                   data={points}
                   accessibilityLayer={true}
+                  // An image with a summary, not Recharts' default
+                  // role="application" (see blockersChartSummary)
+                  role="img"
+                  aria-label={blockersChartSummary(points, chartData!.period_days, {
+                    subject: "combined blockers for this tag's audits",
+                    tableHint: "Table View lists every day with a completed scan.",
+                  })}
                   margin={{ top: 10, right: 10, left: -20, bottom: 5 }}
-                  title="Combined blockers over time trend chart"
-                  desc="Line chart showing the combined blocker count of this tag's audits over time. Switch to the table view for detailed values."
                 >
                   <XAxis
                     dataKey="date"
@@ -166,7 +200,10 @@ export const TagReportChart = ({ chartData, isLoading, isFetching, days, onDaysC
             <Tabs.Content value="table">
               <div className={styles["data-table"]}>
                 <div className="table-container card-table">
-                  <table aria-labelledby="tag-report-chart-heading">
+                  <table>
+                    {/* Named for what's in it: the heading it used to borrow
+                        ("1,234 Combined Blockers") is just today's count */}
+                    <caption className="sr-only">Days with completed scans in the last {chartData!.period_days} days</caption>
                     <thead>
                       <tr>
                         <th scope="col">Date</th>

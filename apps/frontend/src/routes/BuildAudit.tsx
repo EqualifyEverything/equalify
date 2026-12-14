@@ -301,7 +301,12 @@ export const BuildAudit = () => {
             URLs you've already added. Only publicly available content can be
             scanned.
           </p>
-          <Tabs.Root className="TabsRoot" defaultValue="remote-csv" onValueChange={() => { setRemoteCsvUrl(""); setPages([]); }}>
+          {/* Manual activation, as on the Audit Report's view tabs: moving
+              focus (arrow keys, or VoiceOver's cursor) only moves between the
+              methods, and Enter, Space or a click picks one. Picking a method
+              on focus switched methods at every step along the list, and each
+              switch clears the URLs already added. */}
+          <Tabs.Root className="TabsRoot" defaultValue="remote-csv" activationMode="manual" onValueChange={() => { setRemoteCsvUrl(""); setPages([]); }}>
             <Tabs.List className={styles["pages-input-list"]} aria-label="Add URLs to Scan">
               <Tabs.Trigger value="remote-csv" asChild>
                 <StyledButton

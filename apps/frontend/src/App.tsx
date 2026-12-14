@@ -28,6 +28,7 @@ import { setupQueryTelemetry, CloudWatchReporter, ConsoleReporter } from "./tele
 registerSW({ immediate: true });
 
 import { Toaster } from "sonner";
+import { IconContext } from "react-icons";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -190,6 +191,13 @@ const router = createBrowserRouter([
 
 import { MsalProvider } from '@azure/msal-react';
 
+// Icons are decoration next to text that already says what they mean, so
+// hide them from screen readers everywhere. Without this, each inline SVG is
+// an unlabelled image: VoiceOver read headings such as the Audit Builder's
+// "General Info" as an image followed by the text. An icon that has to be
+// read out on its own can pass aria-hidden={false} and its own label.
+const ICON_DEFAULTS = { attr: { "aria-hidden": true, focusable: "false" as const } };
+
 export const App = () => {
   const { announceMessage } = useGlobalStore();
   return (
@@ -197,9 +205,11 @@ export const App = () => {
       <div aria-live="assertive" aria-atomic className="sr-only">
         {announceMessage}
       </div>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
+      <IconContext.Provider value={ICON_DEFAULTS}>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </IconContext.Provider>
       <Toaster
         theme="dark"
       />

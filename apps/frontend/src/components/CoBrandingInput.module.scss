@@ -23,6 +23,10 @@ hr {
     border-bottom: 1px solid variables.$gray;
 }
 
+.hint {
+    font-size: 0.85rem;
+}
+
 .urlError {
     font-size: 0.8rem;
     color: variables.$red;

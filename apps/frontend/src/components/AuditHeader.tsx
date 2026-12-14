@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import styles from "./AuditHeader.module.scss";
 import { Link, useNavigate } from "react-router-dom";
 import { StyledButton } from "./StyledButton";
@@ -37,6 +37,10 @@ export const AuditHeader = ({
   const [isDeleting, setIsDeleting] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  // The Share button, so focus can go back to it when the share modal closes.
+  // Taken from the click rather than document.activeElement: Safari doesn't
+  // focus a button on mouse click, so that would be the page instead.
+  const shareButtonRef = useRef<HTMLButtonElement | null>(null);
   // Local copy so chips update immediately while setAuditTags is in flight
   const [tags, setTags] = useState<AuditTag[]>([]);
   useEffect(() => {
@@ -165,6 +169,10 @@ export const AuditHeader = ({
       open={shareModalOpen}
       onOpenChange={setShareModalOpen}
       shareUrl={shareUrl}
+      onCloseAutoFocus={(e) => {
+        e.preventDefault();
+        shareButtonRef.current?.focus();
+      }}
     />
     <div className={styles.AuditHeader}>
 
@@ -210,7 +218,10 @@ export const AuditHeader = ({
             />
           )}
           <StyledButton
-            onClick={() => setShareModalOpen(true)}
+            onClick={(e) => {
+              shareButtonRef.current = e?.currentTarget ?? null;
+              setShareModalOpen(true);
+            }}
             label="Share"
             className="audit-main-button"
             icon={<FaClipboard />}

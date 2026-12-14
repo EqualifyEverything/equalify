@@ -1,0 +1,33 @@
+@use "../global-styles/variables.module.scss";
+
+// The real buttons inside react-select's remove and "clear all" controls (see
+// MultiSelect.tsx): no browser button look of their own, so react-select's
+// styled div around each shows through, colors and hover included, in both
+// themes. The padding lives here rather than on the div, so the whole control
+// is the hit area and the focus ring goes around all of it.
+.button {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  padding: 0 4px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid variables.$red;
+    outline-offset: 1px;
+  }
+}
+
+.clearAll {
+  padding: 4px;
+}
+
+// $red only clears ~3.2:1 on near-black; yellow, as elsewhere in dark mode
+:global(body.dark) .button:focus-visible {
+  outline-color: variables.$yellow;
+}

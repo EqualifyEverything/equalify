@@ -8,9 +8,12 @@ interface ShareModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   shareUrl: string;
+  /** Where focus goes on close. The modal has no Dialog.Trigger, so without
+   *  this Radix has nothing to return focus to and it falls to the page. */
+  onCloseAutoFocus?: (e: Event) => void;
 }
 
-export const ShareModal = ({ open, onOpenChange, shareUrl }: ShareModalProps) => {
+export const ShareModal = ({ open, onOpenChange, shareUrl, onCloseAutoFocus }: ShareModalProps) => {
   const [copied, setCopied] = useState(false);
 
   const copyToClipboard = async () => {
@@ -27,7 +30,7 @@ export const ShareModal = ({ open, onOpenChange, shareUrl }: ShareModalProps) =>
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay} />
-        <Dialog.Content className={styles.content}>
+        <Dialog.Content className={styles.content} onCloseAutoFocus={onCloseAutoFocus}>
           <Dialog.Title className={styles.title}>Share Report</Dialog.Title>
           <Dialog.Description className={styles.description}>
             Anyone with this link can view this accessibility report — no login required.

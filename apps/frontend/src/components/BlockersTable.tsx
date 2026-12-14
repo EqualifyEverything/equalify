@@ -15,7 +15,8 @@ import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import * as Collapsible from "@radix-ui/react-collapsible";
 import { AccessibleIcon } from "@radix-ui/react-accessible-icon";
-import Select, { MultiValue } from "react-select";
+import { MultiValue } from "react-select";
+import { MultiSelect } from "./MultiSelect";
 import {
   FaAngleDown,
   FaAngleUp,
@@ -36,7 +37,6 @@ import { Drawer } from "vaul-base";
 import * as Tooltip from "@radix-ui/react-tooltip";
 //import * as Switch from "@radix-ui/react-switch";
 import { useDebounce, useGlobalStore, ignoreStatusLabel } from "../utils";
-import { useSelectStyles } from "../utils/useSelectStyles";
 //import { MdOutlineCancel } from "react-icons/md";
 import { PrismLight as SyntaxHighlighter } from "react-syntax-highlighter";
 import jsx from "react-syntax-highlighter/dist/esm/languages/prism/jsx";
@@ -286,7 +286,6 @@ export const BlockersTable = ({
     setBlockerTableAdvancedFiltersOpen,
   } = useGlobalStore();
 
-  const selectStyles = useSelectStyles();
 
 
   const { data, isLoading, error } = useQuery({
@@ -1199,16 +1198,15 @@ export const BlockersTable = ({
           {/* Tag (Accessibility Standard) Filter */}
           {availableTags && availableTags.length > 0 && (
             <StyledLabeledInput>
-              <label>Filter by Accessibility Standard</label>
-              <Select
+              <label htmlFor="blockersStandardFilter">Filter by Accessibility Standard</label>
+              <MultiSelect<Option>
+                inputId="blockersStandardFilter"
                 className="react-select tag-select"
+                itemLabel="standard"
                 options={availableTags}
-                isMulti
                 value={selectedTags}
                 placeholder="Accessibility Standard..."
-                aria-label="Filter by Accessibility Standard"
                 onChange={handleTagToggle}
-                styles={selectStyles}
               />
             </StyledLabeledInput>
           )}
@@ -1237,16 +1235,15 @@ export const BlockersTable = ({
           {/* Rules Filter */}
           {availableCategories && availableCategories.length > 0 && (
             <StyledLabeledInput>
-              <label>Filter by Rules</label>
-              <Select
+              <label htmlFor="blockersRuleFilter">Filter by Rules</label>
+              <MultiSelect<Option>
+                inputId="blockersRuleFilter"
                 className="react-select categories-select"
+                itemLabel="rule"
                 options={availableCategories}
-                isMulti
                 value={selectedCategories}
                 placeholder="Rules..."
-                aria-label="Filter by Rules"
                 onChange={handleCategoryToggle}
-                styles={selectStyles}
               />
             </StyledLabeledInput>
           )}

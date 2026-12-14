@@ -54,9 +54,57 @@
     margin: 0;
 }
 
-.tableWrap {
-    overflow-x: auto;
+.tableContainer {
     margin-bottom: variables.$spacing * 2;
+}
+
+// Layout and colors come from the global .table-container styles
+// (global-styles/tables.scss, dark.scss); these only cover what they don't:
+// right-aligned number columns and the per-row <th> month headers, which
+// the global styles leave unstyled because other tables only use <td> in tbody.
+// Doubled class so it outranks the global `.table-container table` rule, whose
+// display:block + width:max-content shrink-wraps the table to its content.
+// As a real table at 100% width it fills the card, and still grows past it
+// (scrolling inside .table-scroll-wrapper) when the columns need more room.
+// The global min-height:300px would stretch the rows of a display:table.
+.tableContainer .monthlyTable {
+    display: table;
+    width: 100%;
+    min-height: 0;
+}
+
+.monthlyTable {
+    th.numeric {
+        text-align: right;
+    }
+
+    tbody tr {
+        th {
+            @include fonts.raleway-medium;
+            text-align: left;
+            white-space: nowrap;
+            padding: variables.$spacing;
+            border-bottom: 1px solid variables.$gray;
+        }
+
+        &:nth-child(even) th {
+            background-color: variables.$paper;
+        }
+    }
+}
+
+.tooltipRow {
+    display: flex;
+    align-items: center;
+    gap: variables.$spacing * 0.5;
+}
+
+.tooltipSwatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
 }
 
 .charts {
@@ -72,6 +120,10 @@
     padding: variables.$spacing * 2;
     margin: 0;
     color: variables.$black; // "currentColor" series pick this up
+}
+
+.legendText {
+    color: variables.$black;
 }
 
 .chartTitle {
@@ -117,5 +169,20 @@
 
   .chartTitle {
     color: variables.$paper;
+  }
+
+  .legendText {
+    color: variables.$paper;
+  }
+
+  .monthlyTable tbody tr {
+    th {
+      color: variables.$paper;
+      border-bottom-color: variables.$dark-border;
+    }
+
+    &:nth-child(even) th {
+      background-color: variables.$black;
+    }
   }
 }

@@ -20,7 +20,12 @@ export const Account = () => {
         {isLoading ? (
             <SkeletonAccount />
         ) : user ? (
-            <Tabs.Root defaultValue="account" className={style.adminTabs}>
+            // Manual activation, as on the Audit Report's view tabs: moving
+            // focus (arrow keys, or VoiceOver's cursor) only moves between
+            // tabs, and Enter, Space or a click opens one. Opening a tab on
+            // focus switched panels with every step VoiceOver took along the
+            // list, which left it on the last tab (Statistics).
+            <Tabs.Root defaultValue="account" className={style.adminTabs} activationMode="manual">
                 <Tabs.List aria-label="Account settings" className={style.tabList}>
                     <Tabs.Trigger value="account" className={style.tabTrigger}>Account</Tabs.Trigger>
                     {isAdmin && <Tabs.Trigger value="users" className={style.tabTrigger}>Users</Tabs.Trigger>}

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import styles from "./Logo.module.scss";
@@ -29,22 +30,41 @@ export const Logo = () => {
     staleTime: 5 * 60 * 1000,
   });
 
-  const cobrandUrl = data?.cobranding_logo_url;
-  const cobrandAlt = data?.cobranding_logo_alt_text ?? "";
+  // Remember which URL failed so a broken cobrand image is hidden instead of
+  // leaving a broken-image icon (which VoiceOver announces as an unlabeled image).
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+
+  const cobrandUrl = data?.cobranding_logo_url?.trim();
+  // Whitespace-only alt is treated by some screen readers as missing and makes
+  // them fall back to reading the file name, so normalize it to "".
+  const cobrandAlt = data?.cobranding_logo_alt_text?.trim() ?? "";
   const cobrandSize = Number(data?.cobranding_logo_size) || 150;
+  const showCobrand = !!cobrandUrl && failedUrl !== cobrandUrl;
 
   return (
     <div className={styles.logo}>
-      {cobrandUrl && (
+      {showCobrand && (
         <img
           src={cobrandUrl}
           alt={cobrandAlt}
+          // Safari/VoiceOver can expose SVG <img>s as a "group" and read the
+          // SVG's internal text; role="img" forces a single labeled image.
+          // With empty alt the image is decorative, so leave the role off.
+          role={cobrandAlt ? "img" : undefined}
           style={{ maxWidth: cobrandSize }}
           className={styles.cobrandLogo}
+          onError={() => setFailedUrl(cobrandUrl)}
         />
       )}
       <Link to="/">
-        <img className={styles.logoImg} src="/logo.svg" alt="Equalify" />
+        {/* The image is the link's only content, so its alt is the link name:
+            describe where the link goes, not just the brand. */}
+        <img
+          className={styles.logoImg}
+          src="/logo.svg"
+          alt="Equalify home"
+          role="img"
+        />
       </Link>
     </div>
   );

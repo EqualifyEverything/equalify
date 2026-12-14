@@ -1,6 +1,12 @@
-import { db, event, graphqlQuery, validateShortId, validateUuid, buildUrlSearchClause, getHistoricalBlockers, ignoreStatusLabel } from "#src/utils";
+import { db, event, graphqlQuery, validateShortId, validateUuid, buildUrlSearchClause, getHistoricalBlockers, ignoreStatusLabel, permanentBlockerIds } from "#src/utils";
 
 const BATCH_SIZE = 1000;
+
+// Columns are only ever added at the end, so anyone reading the export by
+// column position keeps the original ones. "ID" (short_id) is new in every
+// scan; "Permanent ID" stays the same for the same blocker from scan to scan
+// (see utils/permanentBlockerId.ts).
+const CSV_HEADER = "Type,URL,Issue,Code,Tags,Rules,Status,ID,Occurrences,Ignore Status,Permanent ID";
 
 const csvEscape = (val: any) => {
   const str = val === null || val === undefined ? "" : String(val);
@@ -65,7 +71,8 @@ export const exportAuditTable = async () => {
           sortOrder,
         },
       });
-      const rows = blockers.map((b) =>
+      const permanentIds = permanentBlockerIds(blockers);
+      const rows = blockers.map((b, index) =>
         [
           b.type,
           b.url,
@@ -77,14 +84,12 @@ export const exportAuditTable = async () => {
           b.short_id || "",
           b.occurrences,
           ignoreStatusLabel(b.ignoredStatus),
+          permanentIds[index],
         ]
           .map(csvEscape)
           .join(",")
       );
-      const csv = [
-        "Type,URL,Issue,Code,Tags,Rules,Status,ID,Occurrences,Ignore Status",
-        ...rows,
-      ].join("\n");
+      const csv = [CSV_HEADER, ...rows].join("\n");
       const scanDatePart = new Date(scan.created_at).toISOString().split("T")[0];
       const filename = `blockers-${audit?.name ? audit.name.replace(/[^a-z0-9-_]/gi, "_") + "-" : ""}${auditId}-scan-${scanDatePart}.csv`;
       return {
@@ -216,7 +221,7 @@ export const exportAuditTable = async () => {
         "content-type": "text/csv; charset=utf-8",
         "content-disposition": `attachment; filename="blockers-${auditId}-${new Date().toISOString().split("T")[0]}.csv"`,
       },
-      body: "Type,URL,Issue,Code,Tags,Rules,Status,ID,Occurrences,Ignore Status\n",
+      body: `${CSV_HEADER}\n`,
     };
   }
 
@@ -295,7 +300,7 @@ export const exportAuditTable = async () => {
       new Map(tags.map((tag: any) => [tag.id, tag])).values()
     ) as any[];
     const categories = Array.from(
-      new Set(blocker.blocker_messages.map((bm: any) => bm.message.category))
+      new Set<string>(blocker.blocker_messages.map((bm: any) => bm.message.category))
     );
     const messages = blocker.blocker_messages.map(
       (bm: any) => bm.message.content
@@ -334,21 +339,8 @@ export const exportAuditTable = async () => {
     });
   }
 
-  // Occurrences, then Ignore Status, are appended last so consumers addressing
-  // the export by column position keep the original eight columns unchanged.
-  const headers = [
-    "Type",
-    "URL",
-    "Issue",
-    "Code",
-    "Tags",
-    "Rules",
-    "Status",
-    "ID",
-    "Occurrences",
-    "Ignore Status",
-  ];
-  const rows = formattedBlockers.map((b) =>
+  const permanentIds = permanentBlockerIds(formattedBlockers);
+  const rows = formattedBlockers.map((b, index) =>
     [
       b.type,
       b.url,
@@ -360,12 +352,13 @@ export const exportAuditTable = async () => {
       b.short_id || "",
       b.occurrences,
       ignoreStatusLabel(ignoredStatusById.get(b.id)),
+      permanentIds[index],
     ]
       .map(csvEscape)
       .join(",")
   );
 
-  const csv = [headers.join(","), ...rows].join("\n");
+  const csv = [CSV_HEADER, ...rows].join("\n");
   const datePart = new Date().toISOString().split("T")[0];
   const filename = `blockers-${audit?.name ? audit.name.replace(/[^a-z0-9-_]/gi, "_") + "-" : ""}${auditId}-${datePart}.csv`;
 

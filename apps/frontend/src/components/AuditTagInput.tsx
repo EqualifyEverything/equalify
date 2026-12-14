@@ -1,12 +1,11 @@
 import { ReactNode, useRef, useState } from "react";
-import CreatableSelect from "react-select/creatable";
 import type { MultiValue, SelectInstance } from "react-select";
 import { useQueryClient } from "@tanstack/react-query";
 import * as API from "aws-amplify/api";
 import { AuditTag, useAuditTags } from "../queries";
 import { useGlobalStore } from "../utils";
-import { useSelectStyles } from "../utils/useSelectStyles";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { MultiSelect } from "./MultiSelect";
 
 // Keep in sync with MAX_AUDIT_TAG_LENGTH in apps/backend/utils/auditTags.ts
 export const MAX_AUDIT_TAG_LENGTH = 50;
@@ -43,7 +42,6 @@ export const AuditTagInput = ({
 }: AuditTagInputProps) => {
   const queryClient = useQueryClient();
   const { setAnnounceMessage } = useGlobalStore();
-  const selectStyles = useSelectStyles();
   const { data: allTags, isLoading } = useAuditTags();
   const selectRef = useRef<SelectInstance<TagOption, true>>(null);
   const [pendingName, setPendingName] = useState<string | null>(null);
@@ -105,12 +103,13 @@ export const AuditTagInput = ({
           {description}
         </p>
       )}
-      <CreatableSelect<TagOption, true>
+      <MultiSelect<TagOption>
+        creatable
+        itemLabel="tag"
         ref={selectRef}
         inputId={inputId}
         aria-describedby={description ? `${inputId}-description` : undefined}
         className="react-select audit-tag-select"
-        isMulti
         isClearable={false}
         isDisabled={disabled}
         isLoading={isLoading}
@@ -126,7 +125,6 @@ export const AuditTagInput = ({
             ? `Tag names must be ${MAX_AUDIT_TAG_LENGTH} characters or fewer`
             : "No matching tags"
         }
-        styles={selectStyles}
       />
       <ConfirmDialog
         open={pendingName !== null}
